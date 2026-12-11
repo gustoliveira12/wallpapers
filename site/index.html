@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wallpapers</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0b0d;--fg:#ececf1;--mut:#8b8b96;--acc:#fff}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,11,13,.85);backdrop-filter:blur(12px);padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #222}
+h1{font-size:18px;font-weight:600}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button.tab{background:#1a1a1f;color:var(--mut);border:1px solid #2a2a31;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit}
+button.tab[aria-pressed=true]{background:var(--acc);color:#000;border-color:var(--acc)}
+button.tab small{opacity:.6;margin-left:4px}
+main{columns:260px;column-gap:12px;padding:16px 20px}
+figure{break-inside:avoid;margin-bottom:12px;border-radius:10px;overflow:hidden;background:#16161a;cursor:zoom-in;position:relative}
+figure img{width:100%;display:block;min-height:120px}
+figcaption{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 8px;font-size:12px;background:linear-gradient(transparent,rgba(0,0,0,.7));opacity:0;transition:.15s}
+figure:hover figcaption{opacity:1}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:10}
+#lb.on{display:flex}
+#lb img{max-width:95vw;max-height:84vh;object-fit:contain}
+#lb a,#lb span{color:var(--fg);font-size:14px}
+#lb a{border:1px solid #444;border-radius:8px;padding:6px 14px;text-decoration:none}
+#err{padding:40px;text-align:center;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><h1>Wallpapers</h1><nav id="nav"></nav></header>
+<main id="grid"></main>
+<div id="lb"><img alt=""><span></span><a download target="_blank" rel="noopener">Baixar original</a></div>
+<script>
+const $=s=>document.querySelector(s), nav=$("#nav"), grid=$("#grid"), lb=$("#lb");
+const fmt=b=>(b/1048576).toFixed(1)+" MB";
+fetch("manifest.json").then(r=>r.json()).then(data=>{
+  const all=data.flatMap(f=>f.files.map(x=>({...x,folder:f.name})));
+  const tabs=[{name:"todos",files:all},...data.map(f=>({name:f.name,files:all.filter(x=>x.folder===f.name)}))];
+  let cur=decodeURIComponent(location.hash.slice(1))||"todos";
+  if(!tabs.some(t=>t.name===cur))cur="todos";
+  function render(){
+    nav.innerHTML="";
+    tabs.forEach(t=>{const b=document.createElement("button");b.className="tab";b.setAttribute("aria-pressed",t.name===cur);
+      b.innerHTML=`${t.name}<small>${t.files.length}</small>`;b.onclick=()=>{cur=t.name;location.hash=t.name;render()};nav.append(b)});
+    grid.innerHTML="";
+    tabs.find(t=>t.name===cur).files.forEach(f=>{
+      const fig=document.createElement("figure");
+      fig.innerHTML=`<img loading="lazy" decoding="async" alt="${f.name}" src="${f.url}"><figcaption>${f.folder} · ${f.name} · ${fmt(f.size)}</figcaption>`;
+      fig.onclick=()=>open(f);grid.append(fig)});
+  }
+  function open(f){lb.querySelector("img").src=f.url;lb.querySelector("span").textContent=`${f.folder}/${f.name}`;
+    const a=lb.querySelector("a");a.href=f.url;a.download=f.name;lb.classList.add("on")}
+  lb.onclick=e=>{if(e.target.tagName!=="A")lb.classList.remove("on")};
+  addEventListener("keydown",e=>e.key==="Escape"&&lb.classList.remove("on"));
+  render();
+}).catch(()=>grid.innerHTML='<p id="err">Falha ao carregar manifest.</p>');
+</script>
+</body>
+</html>
